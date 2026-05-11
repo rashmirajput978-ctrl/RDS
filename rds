@@ -1,0 +1,250 @@
+Remote Desktop Services (RDS)
+•	Microsoft Technology → Component of Windows that allows remote access to graphical desktops and applications.
+•	Enables users to work from anywhere, on any device.
+
+🖥️ Deployment Types
+1.	Session-based virtualization
+o	Multiple users share a single server.
+o	Cost effective solution for remote access.
+2.	Virtual Desktop Infrastructure (VDI)
+o	Each user gets a dedicated virtual machine.
+o	Provides personalized, high performance experience.
+⚙️ Deployment Methods
+•	Quick Deployment → All core services installed on a single server quickly; no customization.
+•	Standard Deployment → Allows customization and scalability.
+
+* RDS Roles
+•	RD Session Host (RDSH) → Core component of RDS (formerly Terminal Services). Hosts desktops and applications for multiple users via RDP.
+•	RD Connection Broker (RDCB) → Central orchestration role; manages load balancing, session assignments, and reconnects disconnected sessions.
+•	RD Web Access (RDWA) → Provides a web based portal for users to access published RDS resources.
+•	RD Gateway (RDGW) → Enables secure, encrypted connections to RDS resources over the internet. Allows access to internal network resources without VPN.
+•	RD Licensing (RDLS) → Issues Client Access Licenses (CALs) and enforces licensing policies
+
+🔑 RDS Licensing
+•	Licensing Role → Helps administrators manage RDS licensing.
+•	Works with Domain Controllers (DC) to issue Client Access Licenses (CALs) and enforce licensing periods.
+•	Note → Administrators publish resources via the RD Connection Broker.
+
+Key Functionality
+•	CAL Issuance → Grants per user or per device RDS CALs to validated clients.
+•	Compliance Reporting → Provides usage diagnostics, over allocation alerts, and audit logs.
+🔒 RDS Encryption
+•	Encryption secures RDP communication between clients and RDS servers (e.g., Session Host, RD Gateway).
+
+•	Encryption levels define the minimum enforced security strength for RDP connections.
+Levels
+1.	Low → 56 bit encryption from client → server only. Data from server → client is not encrypted. (Not recommended)
+RDS encryption secures RDP communication between clients and servers. These levels define the minimum enforced security strength:
+2.	Client Compatible
+o	Encrypts client/server communication at the maximum key strength supported by the client.
+o	Used in environments with mixed or legacy clients.
+o	Default setting.
+3.	High
+o	Encrypts client/server communication using 128 bit encryption.
+o	Requires both Terminal Server and client to support 128 bit encryption.
+o	Clients that don’t support 128 bit encryption cannot connect.
+4.	FIPS Compliant
+o	All communication encrypted/decrypted with Federal Information Processing Standard algorithms.
+o	FIPS 140 1 (1994) and FIPS 140 2 (2001) define requirements.
+
+🌐 Transport Layer Security (TLS)
+•	Establishes a secure connection between client and server.
+•	Server proves its identity before session begins.
+•	Ensures secure communication across heterogeneous network environments.
+📡 RDP Protocol
+•	Microsoft protocol supporting terminal services.
+•	Works across diverse network environments.
+•	Provides the foundation for secure remote desktop connections.
+
+🛡️ Security Layers
+Security layers protect communication between the RDSH (Remote Desktop Session Host) and clients.
+1.	RDP Security Layer
+o	Security provided by the RDP protocol.
+o	Uses Network Level Authentication (NLA) to authenticate users before a remote desktop connection is established.
+➤ Negotiate → Client and server negotiate the authentication method before connection. (Default value)
+2.	SSL/TLS
+o	TLS protocol used for authentication between server and client.
+o	Ensures secure communication before the remote desktop session begins.
+
+🏗️ RDS Architecture
+•	Session Host → Destination where user sessions land.
+•	Web Access → Hosts web services, providing user interface to access published RDS resources.
+•	Connection Broker → Decides where to send incoming connections.
+Note → Once the Session Host role is installed on a server, up to 999,999 sessions can run simultaneously.
+🔄 Connection Broker
+•	Connection Broker checks if a user has any active session.
+•	Determines which session should be granted for a requested connection.
+•	Stores session information in Windows Internal Database (WID) located at C:\Windows\WID.
+Stored Information
+•	Load balancing data
+•	Existing active sessions
+•	Existing pending sessions
+•	No connection (least connection logic)
+
+🌐 Connection Flow of RDS
+1.	User initiates connection to (https://RDWA) on port 443.
+2.	Firewall checks user request.
+o	Once passed, request is allowed.
+o	If not allowed, request not allowed to access.
+o	It checks through Internet Information Service (IIS).
+3.	Web Access reaches out to AD and asked if the user should be allowed or not.
+o	IIS authenticates it and it’s a form based authentication.
+4.	Once the user login, .rdp file gets downloaded.
+o	Port 5504 creates a tunnel which helps web access to get info about which apps/resources are to be accessed by a particular domain.
+o	RDWA is responsible for displaying the app resources.
+o	Users are able to see the published resources on web access (RDWA).
+o	By clicking on the app, .rdp file gets downloaded.
+o	The .rdp file contains information about authentication, gateway details and other RDP configuration settings.
+o	The full address FQDN in .rdp file will always be of connection broker.
+5.	In the downloaded .rdp file the gateway server is also specified.
+o	Policies/Restrictions can be applied such as CAP (Connection Authorization Policy) and RAP (Resource Authorization Policy)
+6.	CAP Policies defines whether the external user gets the connection to RDOSH. → RAP Policies defines whether the external user is allowed to physical resources. → Communication b/w RSNA & RDGW takes place on port 443.
+7.	User launches the rdp file & reaches to RDCB which happens on port 3389. → Connection information received by RDCB is then used to load balance.
+8.	Connection Broker checks if the user has any active session. It also checks which session has to be granted for requested session. → This information is stored on Connection Broker at WID. → It contains   → Load Balance → Existing Active Sessions   → Existing Pending Sessions   → No connection (with least connection)
+9.	After RDCB load balance, it points the RDCB to available RDOSH on port 3389.
+10.	RDLS and RDOSH communicates on port TCP – 135. → In case session host is configured, it will check from AD for licensing server. → Communication b/w the RDLS and AD happens daily on port LDAP TCP 389. → RDLS provides licenses CALs. → CALs needs to be purchased from MS after the grace period (120 days) is over.
+RDOSH configure licensing and in case of per user directly reach to AD and checks valid CAL or not. If doesn’t have valid CAL then reaches RDLS for temp CAL.
+
+FACTS:-
+•	Apps are installed on RDMS (prepared)
+•	RDS used for published apps and session information through RDSQ Services
+Remote Desktop Connection Broker Service (RDC) → TSSDIS (Terminal Services Session Directory Integrity Services)
+•	Port 5985 → used for WinRM communications.
+•	Port 5985 not required at time of establishing connections.
+•	RDMS → responsible for displaying the RDS deployment overview.
+•	TSSDIS → responsible for connection brokering and session routing in RDS deployment.
+
+Services:
+ROCB → 1) RDMS     2) TSSDIS
+ROSH → Term Service     Display name     Remote Desktop Service
+ROGW → RD Gateway → TSGateway     Display name  Service name
+ROWA → RDACM (Remote App and Desktop Connection Management)     → TSCPUBRPC (Service name)
+RDLS → Term Serve Licensing (Service name)
+
+→ RDS CALs:
+Per Device                    Per User
+1.	Physically assigned to each device.          1) Assigned to user in Active Directory.
+2.	Tracked by RDLS.                    2) Tracked by RDLS.
+3.	Can be tracked regardless of AD membership.      3) Can’t be tracked within a workgroup.
+4.	Revoke up to 20% of RDS CALs.             4) Can’t revoke.
+→ Temporary CALs are assigned & are valid for 90 days.
+•	Permanent CALs used for a random period of 2 days after type renewal.
+•	Can’t be over allocated.
+
+•	Hardware ID stores: → Keys which store the information about the license. → It stores a random 20 byte identifier specific to that client machine and is generated automatically by Windows.
+
+Backward Compatibility: CALs are compatible with older or same version of session host. CALs need to be installed as those versions. Ex: CAL   2022  SH   2016  SH   2022  SH   2025
+Forward Compatibility: Same or older version of CALs are compatible with same or newer version of license server. Ex: CAL   2019  LS   2019  LS   2022  LS   2025  LS   2016
+
+LKPID:- (License Keypack ID) Its a unique Id needed for license server activation & during installation of CAL.
+
+LSID:- (License Server ID) Typically requires when license server is Active.
+
+Built in users:- Its just a mechanism to tell that this number of users have logged without an appropriate CAL. It comes into picture only if licensing mode is set to per user.
+
+Terminal Server License Server Groups:- Its a group in which we have to add Domain Controller group, so that we can install CALs in per user scenario.
+
+Licensing Diagnoser:- Whenever we add SH node to the server, Remote Desktop diagnostic info can be seen where we can check, No. of CALs available, types of CAL, name of the license server etc.
+
+Certificates (Certlm.msc):- Required to ensure validity of clients. → User needs to install certificate for authentication before connecting to server. → Certificate identifies whether client is authenticated. → types of certificate
+1.	Self signed → Certificate Authority creates a certificate (valid for 12 months).
+2.	Trusted certificates: Purchased certificates → Vendor’s certificates (Public certificates) ex: godaddy.com, certificate authority → Always recommended to create a certificate using web client connection.
+
+SAN (Subject Alternative Name) → List of all servers connected to each other. Full blown sessions when user have access to whole desktop or session when on standard apps on site.
+
+RDS requires certificates for:
+1.	Server authentication
+2.	Establishing secure connection
+3.	Single sign on
+
+Collection: – A session collection consists of one or more RD session hosts. → Multiple session hosts can be a part of one collection but same session host cannot be a part of multiple collections. We can configure the published resources in a collection. ex: → Publish a remote app.   → Unpublish a remote app.
+Collection Properties: –
+1.	We can change the name of a collection.
+2.	Control the security groups.
+3.	Choose which user gets the access to the collection by adding/removing user/groups.
+1.	Manage session configurations such as disconnected session timeouts, idle session limits, automatic reconnection.
+2.	Configure the security layer and encryption layer.
+3.	Configure load balancing.
+4.	Configure basic RDP settings such as clipboards, printer redirections etc.
+
+Drain Mode: It restricts/prevents new connections on the session host if turned ON.
+
+Remote Desktop Easy Print: Used for printing on remote computers with redirected printers. Also known as TS Easy Print.
+
+QWINSTA → This command line is used to check the active sessions on a session host. Active sessions can be checked from:
+1.	CB → Collection → Connection
+2.	SH → Run command on cmd QWENSTA
+3.	Gateway
+
+→ What does Built In Overuse refer to? Built In Overuse is a reporting mechanism to tell that these member of users have logged in without an appropriate CAL.
+
+→ Where can RDS deployment be seen?
+
+What is RD Gateway? User can access internal resources (e.g., servers) from remote locations without use of VPN. It can be configured to secure connections. Configure certificate to secure connection. By using RD Gateway we can also enable/disable UDP transport.
+
+Transport Matrix: Server 2008 RD GW → Only supports RPC over HTTP transport. Server 2008 R2 RD GW → Only supports RPC over HTTP transport. Server 2012/2012 R2 RD GW → Supports RPC over HTTP, WAP, UDP.
+
+Clients: → RDP 7.1 will use RPC over HTTP transport. → RDP 8.1 use HTTP as default transport, failing back to RPC over HTTP if HTTP is not available. → RDP 10.2 (Win10) will use HTTPS first to web socket to virtual directory (RDGW) then revert to RPC over HTTP.
+NOTE:- 
+→ Local server running NPS policies are stored on the RDGW.
+ → Central server running NPS policies are stored on a central server that is running Network Policy Server (NPS).
+
+Server farms:- • We can add computer with RDGW role installed using the server farm of the RDGW server. • We can also add GW server from the Server Manager from the RDS deployment overview. • The new RDGW servers added to the RDGW server farm must be domain members and they must have identical RD CAP & RD RAP.
+
+SSL Bridging:- SSL bridging device can enhance security by termination of SSL sessions, inspecting packets and re establishing SSL sessions. Two ways - ✓ Https   http bridging → In this configuration, the RDGW client initiates an SSL (https) request to the SSL bridging device. The SSL bridging device initiates a new https request to the RDGW server, for maximum security. ✓ https   http bridging.
+Messaging: Using GW you can
+•	Configure system management
+•	Configure system management
+•	Configure system management
+•	that depend on management
+
+UPD (User Profile Disks) – It’s an alternative to roaming profiles & folder redirection in RDS scenarios. UPD contains per user user and application data on virtual disk (VHDX) handy.
+•	When user logs on their profile disk is attached to their session & detaches upon logout.
+•	When UPD is enabled a template called VHDX template. VHDX file is created in the file share.
+•	For every new user that logs on, a new VHDX file is created based on the template.
+Advantages: → Configuration & deployment are simple. → Logon & log off times are reduced. → UPDs are specific to the collection, so they can’t be used on multiple computers simultaneously avoiding profile corruption. → UPD can be stored Message Block (SMB) shares, cluster, shared volumes, SANs, or local storage. → UPDs are for single collection only.
+A user connecting to 2 different collections will have two separate containers.
+
+Kerberos:-
+•	Kerberos is a network authentication protocol that uses tickets to symmetrically cryptography to eliminate the need to transmit passwords over the network.
+•	Kerberos has been built into AD and is designed to authenticate users to network resources.
+•	In RDS environment Kerberos is utilized with NLA where users are first authenticated to their domain & then are authorized access to resources in RDS.
+
+NTLM:-
+•	In NTLM based authentication protocol the resource server contacts the domain controller for the computer or user account domain, if the account is a domain account.
+NTLM is the default authentication protocol on RD Gateway because Kerberos is not supported on WAN.
+• How Oauth 3.0 Authenticates the server and the client: Oauth 3.0 enabled mutual authentication of server & client.
+
+•  Certificates - are digital keys used to identify servers.
+•  RDS uses certificates for secure communication between two computers.
+•  Using certificates for authentication prevents man in the middle attacks.
+•  When a communication channel is set up between the client & the server, the authority that generates the certificate vouches that the server is authentic.
+•  For configuring NMC we have to enable ADCS.
+
+•  Binary of NLA is Credssp.dll
+
+→ Diff b/w deployment properties & session collection properties → RDS Deployment Properties | Session Collection Properties
+• RD Gateway • RD Licensing • RD Web Access
+• Certificates • We can manage gateway configuration such as specifying gateway in use.
+• Manage licensing configuration such as configuring licensing model such as per user or per device.
+•	Specifying a license server.
+• Displays information about the web access (web access URL).
+•	Manage cert. certificates & create certificates for diff RDS roles.
+
+•	What is security layer? The security layer determines how the client & server negotiate authentication before establishing a remote desktop session.
+•	By default RDP uses an encrypted channel.
+•	The available security layers are:
+o	(Low) RDP Security layer → (0).
+o	Negotiate.
+o	SSL.
+
+7. What is encryption level? Encryption level specifies how the data send from client to server is protected. Encryption levels are of 4 types:
+1.	Low
+2.	Client compatible
+3.	High
+4.	FIPS compliant.
+5.	Types of RDS CAL & difference b/w them?
+6.	Explain RDS connection flow for external users along with licensing.
+7.	What is security layer & min encryption level?
+8.	What are the services responsible for RDS deployment overview?
+What is Remote Assistance? It is a tool that enables a trusted person that could be a friend, support person, or IT administrator to remotely & securely assist someone with a computer problem. The helper also called an expert can view the screen of the user requesting assistance & offer advice. With the permission of the user, the helper can take control of the user's computer & perform tasks remotely. Port 3389 "msra.exe /offerra"
